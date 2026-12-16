@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors Condition="'$(Configuration)' == 'Release'">true</TreatWarningsAsErrors>
+    <AssemblyName>org.GraphDefined.Vanaheimr.MetrologicalCBOR</AssemblyName>
+    <RootNamespace>org.GraphDefined.Vanaheimr.MetrologicalCBOR</RootNamespace>
+
+    <!-- For CBORJSONTextEncoder alone: the two members a JavaScriptEncoder
+         has to override are abstract AND unsafe, so a subclass cannot be
+         written without this. Nothing else uses pointers. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="org.GraphDefined.Vanaheimr.MetrologicalCBOR.Tests" />
+  </ItemGroup>
+
+</Project>

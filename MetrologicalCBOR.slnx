@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="MetrologicalCBOR/MetrologicalCBOR.csproj" />
+  <Project Path="MetrologicalCBORTests/MetrologicalCBORTests.csproj" />
+  <Project Path="MetrologicalCBORBenchmarks/MetrologicalCBORBenchmarks.csproj" />
+</Solution>
