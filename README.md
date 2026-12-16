@@ -12,6 +12,7 @@ Extracted from [Vanaheimr Styx](https://github.com/Vanaheimr/Styx) as a standalo
 
 - **RFC 8949 Deterministic CBOR**: `CBORReader`, `CBORWriter`, immutable `CBORValue` document model, diagnostic notation (`CBORDiagnosticNotation`), strict duplicate-key & resource-limit validation.
 - **Metrological CBOR (Tag 44252)**: `MetrologicalValue`, `UnitOfMeasure`, `UnitExpression`, `SIPrefix`, `MeasurementUncertainty` (GUM k-factor, confidence probability, distribution) preserving exact decimal scale and SI prefixes.
+- **Strongly-Typed SI Units & Uncertainty Helpers**: `Watt`, `WattHour`, `Volt`, `Ampere`, `VoltAmpere`, `VoltAmpereReactive`, `Ohm`, `Hertz`, `Farad`, `Henry`, `Siemens`, `Celsius`, `Kelvin`, `Meter`, `SquareMeter`, `QubicMeter`, `Kilogram`, `Tonne`, `BitPerSecond`, `BytePerSecond` implementing `IMetrology<T>` (generic math, `ISpanParsable<T>`, `ISpanFormattable`), `StdDev<T>`, and direct bridges (`AsMetrologicalValue`, `TryToWatt`, …) to `MetrologicalValue`.
 - **Text & JSON Mapping**: canonical metrological text parsing/formatting and `CBORJSON` document conversion (both `Newtonsoft.Json.Linq.JToken` and direct UTF-8 `System.Text.Json`).
 
 ## Build & Test

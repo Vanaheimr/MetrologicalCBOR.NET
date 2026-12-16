@@ -112,6 +112,28 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         #endregion
 
 
+        #region (static) From(StdDev, Unit, Prefix = null)
+
+        /// <summary>
+        /// Create a new metrological value from the given mean value and
+        /// its standard deviation, taken as the standard measurement
+        /// uncertainty u (k=1).
+        /// </summary>
+        /// <param name="StdDev">A mean value with its standard deviation.</param>
+        /// <param name="Unit">The unit of measure.</param>
+        /// <param name="Prefix">The optional SI prefix (default: none).</param>
+        public static MetrologicalValue From(StdDev<Decimal>  StdDev,
+                                             UnitOfMeasure    Unit,
+                                             SIPrefix?        Prefix = null)
+
+            => new (StdDev.Mean,
+                    Unit,
+                    Prefix,
+                    StdDev.StandardDeviation);
+
+        #endregion
+
+
         #region ConvertTo    (Prefix)
 
         /// <summary>
