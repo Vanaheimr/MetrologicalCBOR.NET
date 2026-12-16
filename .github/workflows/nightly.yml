@@ -1,0 +1,66 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: '13 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    name: Nightly (${{ matrix.leg }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            leg: windows-latest
+          - os: ubuntu-latest
+            container: debian:13
+            leg: debian-13-container
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    steps:
+      - name: Install .NET prerequisites (Debian container)
+        if: runner.os == 'Linux'
+        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu76 libssl3t64 libstdc++6 tzdata
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Fetch latest specification test vectors
+        shell: bash
+        run: |
+          mkdir -p spec/test-vectors
+          for f in values values-invalid documents json-to-cbor; do
+            curl -fsSL -o "spec/test-vectors/$f.json" \
+              "https://raw.githubusercontent.com/OpenChargingTechnology/Whitepapers/master/MetrologicalCBOR/test-vectors/$f.json"
+          done
+
+      - name: Check outdated packages
+        continue-on-error: true
+        run: dotnet list MetrologicalCBOR.slnx package --outdated
+
+      - name: Build and test (Debug)
+        run: dotnet test MetrologicalCBORTests/MetrologicalCBORTests.csproj --configuration Debug --logger "console;verbosity=minimal"
+
+      - name: Build and test (Release)
+        run: dotnet test MetrologicalCBORTests/MetrologicalCBORTests.csproj --configuration Release --collect:"XPlat Code Coverage" --logger "console;verbosity=normal" --logger "trx;LogFileName=${{ matrix.leg }}.trx" --results-directory artifacts
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-results-${{ matrix.leg }}
+          path: |
+            artifacts/*.trx
+            artifacts/**/coverage.cobertura.xml
