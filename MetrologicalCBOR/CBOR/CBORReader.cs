@@ -1051,6 +1051,7 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
 
                 var depth   = 0;
                 var tagRun  = 0;
+                var stringBytes = 0;
 
                 while (true)
                 {
@@ -1096,7 +1097,9 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
                         if (tagRun > 0 || head.Major != expectedMajor || head.IsIndefinite)
                             throw new CBORException($"Indefinite-length strings may only contain definite-length chunks of the same type (position {position})!");
 
-                        position += CheckedLength(head.Argument);
+                        var length = CheckedLength(head.Argument, stringBytes);
+                        stringBytes += length;
+                        position    += length;
 
                         // Chunks do not count as data items!
                         continue;
@@ -1124,6 +1127,7 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
                                         throw new CBORException($"Indefinite-length strings are not allowed within deterministic CBOR encoding (position {position})!");
 
                                     EnsureDepth(depth + tagRun + 1);
+                                    stringBytes = 0;
                                     skipStack[depth++] = head.Major == CBORMajorType.ByteString ? -2 : -3;
 
                                 }
@@ -1627,8 +1631,14 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
 
         #region (private) CheckedLength(ClaimedLength)
 
-        private readonly Int32 CheckedLength(UInt64 ClaimedLength)
+        private readonly Int32 CheckedLength(UInt64 ClaimedLength, Int32 PreviousBytes = 0)
         {
+
+            if (options.MaxStringBytes < PreviousBytes ||
+                ClaimedLength > (UInt64) (options.MaxStringBytes - PreviousBytes))
+            {
+                throw new CBORException($"CBOR string size limit exceeded (maximum {options.MaxStringBytes}) at position {position}!");
+            }
 
             if (ClaimedLength > (UInt64) (data.Length - position))
                 throw new CBORException($"The claimed string length '{ClaimedLength}' exceeds the {data.Length - position} remaining byte(s) at position {position}!");
@@ -1710,6 +1720,7 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         {
 
             var chunks = new List<(Int32 Offset, Int32 Length)>();
+            var total  = 0;
 
             while (true)
             {
@@ -1725,7 +1736,10 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
                 if (chunkHead.Major != ExpectedMajorType || chunkHead.IsIndefinite)
                     throw new CBORException($"Indefinite-length strings may only contain definite-length chunks of the same type (position {position})!");
 
-                var chunkLength = CheckedLength(chunkHead.Argument);
+                var chunkLength = CheckedLength(chunkHead.Argument, total);
+                total += chunkLength;
+                if (chunkLength == 0)
+                    continue;
 
                 if (ExpectedMajorType == CBORMajorType.TextString &&
                     options.UTF8Validation == CBORUTF8Validation.Strict &&

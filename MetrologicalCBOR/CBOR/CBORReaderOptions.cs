@@ -62,6 +62,12 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         public Int64                    MaxItems               { get; init; } = Int64.MaxValue;
 
         /// <summary>
+        /// Maximum encoded content bytes per byte string or UTF-8 text string.
+        /// Chunks of one indefinite-length string count together. Default: unlimited.
+        /// </summary>
+        public Int64                    MaxStringBytes         { get; init; } = Int64.MaxValue;
+
+        /// <summary>
         /// How duplicate CBOR map keys are handled when a map is materialized.
         /// Default: Error.
         /// </summary>

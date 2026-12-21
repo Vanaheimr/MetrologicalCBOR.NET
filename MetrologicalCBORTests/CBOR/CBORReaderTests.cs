@@ -33,6 +33,42 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR.Tests
     public class CBORReaderTests
     {
 
+        [TestCase("4401020304", false)]
+        [TestCase("64F09F8C8D", true)]
+        [TestCase("5F42010240420304FF", false)]
+        [TestCase("7F62C3A96062C3A9FF", true)]
+        public void String_limit_counts_encoded_content_before_materialization(String Hex, Boolean Text)
+        {
+
+            var data = Convert.FromHexString(Hex);
+            void Read(Int64 Limit, Boolean Skip)
+            {
+                var reader = new CBORReader(data, new CBORReaderOptions { MaxStringBytes = Limit });
+                if (Skip)
+                    reader.SkipValue();
+                else if (Text)
+                    reader.ReadTextString();
+                else
+                    reader.ReadByteString();
+            }
+
+            foreach (var skip in new[] { false, true })
+            {
+                Assert.DoesNotThrow(() => Read(4, skip));
+                Assert.Throws<CBORException>(() => Read(3, skip));
+            }
+
+        }
+
+        [Test]
+        public void String_limit_precedes_reading_the_claimed_bytes()
+        {
+            var options = new CBORReaderOptions { MaxStringBytes = 0 };
+            Assert.That(() => new CBORReader(new Byte[] { 0x41 }, options).ReadByteString(),
+                        Throws.TypeOf<CBORException>().With.Message.Contains("string size"));
+            new CBORReader(Convert.FromHexString("825F40FF7F60FF"), options).SkipValue();
+        }
+
         #region PeekState_walks_a_mixed_document()
 
         [Test]
