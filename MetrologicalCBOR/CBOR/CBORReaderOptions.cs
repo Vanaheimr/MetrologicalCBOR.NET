@@ -62,6 +62,12 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         public Int64                    MaxItems               { get; init; } = Int64.MaxValue;
 
         /// <summary>
+        /// Count each definite chunk of an indefinite string towards MaxItems.
+        /// This bounds the number of chunk descriptors before joining the string.
+        /// </summary>
+        public Boolean                  CountStringChunks      { get; init; }
+
+        /// <summary>
         /// Maximum encoded content bytes per byte string or UTF-8 text string.
         /// Chunks of one indefinite-length string count together. Default: unlimited.
         /// </summary>

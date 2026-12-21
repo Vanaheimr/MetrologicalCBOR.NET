@@ -1101,7 +1101,8 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
                         stringBytes += length;
                         position    += length;
 
-                        // Chunks do not count as data items!
+                        if (options.CountStringChunks)
+                            CountItem();
                         continue;
 
                     }
@@ -1399,11 +1400,17 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
 
         #region (private) OnItemBegin()
 
-        private void OnItemBegin()
+        private void CountItem()
         {
 
             if (++itemCount > options.MaxItems)
                 throw new CBORException($"More than {options.MaxItems} CBOR data items at position {position}!");
+        }
+
+        private void OnItemBegin()
+        {
+
+            CountItem();
 
             if (frameCount > 0)
             {
@@ -1730,6 +1737,9 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
                     position++;
                     return chunks;
                 }
+
+                if (options.CountStringChunks)
+                    CountItem();
 
                 var chunkHead = ReadHeadInternal();
 

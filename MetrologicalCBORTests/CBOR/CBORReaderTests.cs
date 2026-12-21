@@ -69,6 +69,16 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR.Tests
             new CBORReader(Convert.FromHexString("825F40FF7F60FF"), options).SkipValue();
         }
 
+        [Test]
+        public void String_chunks_can_be_counted_in_the_item_budget()
+        {
+            var bytes = Convert.FromHexString("5F4040FF");
+            var options = new CBORReaderOptions { CountStringChunks = true, MaxItems = 2 };
+            Assert.Throws<CBORException>(() => new CBORReader(bytes, options).ReadByteString());
+            Assert.Throws<CBORException>(() => new CBORReader(bytes, options).SkipValue());
+            Assert.That(new CBORReader(bytes, new CBORReaderOptions { MaxItems = 1 }).ReadByteString(), Is.Empty);
+        }
+
         #region PeekState_walks_a_mixed_document()
 
         [Test]
