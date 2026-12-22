@@ -195,6 +195,12 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// </summary>
         public Int32                        MaxDepth                   { get; init; } = 64;
 
+        /// <summary>
+        /// Maximum UTF-16 code units in the emitted JSON, including escapes
+        /// and indentation. For JToken trees count string values and names.
+        /// </summary>
+        public Int32                        MaxOutputLength            { get; init; } = 64 * 1024 * 1024;
+
         #endregion
 
         #region Statics

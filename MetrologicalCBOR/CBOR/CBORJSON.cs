@@ -102,12 +102,68 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
 
         #endregion
 
+        // A tree charges the names and strings it retains. Text charges the
+        // actual serialized data, including escapes, punctuation and indentation.
+        private sealed class OutputBudget
+        {
+            private Int32 remaining;
+
+            public OutputBudget(Int32 maximum)
+            {
+                ArgumentOutOfRangeException.ThrowIfNegative(maximum);
+                remaining = maximum;
+            }
+
+            public void Check(Int32 units)
+            {
+                if (units > remaining)
+                    throw new CBORJSONLimitException();
+            }
+
+            public void Take(Int32 units)
+            {
+                Check(units);
+                remaining -= units;
+            }
+        }
+
+        private sealed class BudgetWriter(IBufferWriter<Byte> output, OutputBudget budget) : IBufferWriter<Byte>
+        {
+            private Memory<Byte> buffer;
+
+            public Memory<Byte> GetMemory(Int32 sizeHint = 0)
+            {
+                // Check regularly even when the caller provides a large buffer.
+                buffer = output.GetMemory(sizeHint);
+                return buffer[..Math.Min(buffer.Length, Math.Max(4096, sizeHint))];
+            }
+
+            public Span<Byte> GetSpan(Int32 sizeHint = 0)
+                => GetMemory(sizeHint).Span;
+
+            public void Advance(Int32 count)
+            {
+                // Count UTF-8 leading bytes, even across buffer boundaries.
+                // Four-byte scalars occupy two UTF-16 code units.
+                var units = 0;
+                foreach (var b in buffer.Span[..count])
+                {
+                    if ((b & 0xC0) != 0x80)
+                        units += b >= 0xF0 ? 2 : 1;
+                }
+
+                budget.Take(units);
+                output.Advance(count);
+                buffer = default;
+            }
+        }
+
         #region (class)  JTokenSink
 
         /// <summary>
         /// A sink building a Newtonsoft JToken tree.
         /// </summary>
-        private sealed class JTokenSink : JSONSink
+        private sealed class JTokenSink(OutputBudget budget) : JSONSink
         {
 
             private readonly Stack<JContainer>  containers     = new ();
@@ -147,11 +203,30 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
             public override void WriteNumber     (BigInteger  Value)  => Add(new JValue(Value));
             public override void WriteNumber     (Decimal     Value)  => Add(new JValue(Value));
             public override void WriteNumber     (Double      Value)  => Add(new JValue(Value));
-            public override void WriteString     (String      Value)  => Add(new JValue(Value));
-            public override void WriteObject     (JObject     Value)  => Add(Value);
+            public override void WriteString(String Value)
+            {
+                budget.Take(Value.Length);
+                Add(new JValue(Value));
+            }
+
+            public override void WriteObject(JObject Value)
+            {
+                foreach (var token in Value.Descendants())
+                {
+                    if (token is JProperty property)
+                        budget.Take(property.Name.Length);
+                    else if (token is JValue { Value: String text })
+                        budget.Take(text.Length);
+                }
+                Add(Value);
+            }
             public override void StartArray      ()                  => Open(new JArray());
             public override void StartObject     ()                  => Open(new JObject());
-            public override void PropertyName    (String      Name)   => propertyName = Name;
+            public override void PropertyName(String Name)
+            {
+                budget.Take(Name.Length);
+                propertyName = Name;
+            }
             public override void EndArray        ()                  => containers.Pop();
             public override void EndObject       ()                  => containers.Pop();
 
@@ -166,7 +241,7 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// Numbers are written as raw text, so that the decimal scale of a
         /// measurement survives untouched.
         /// </summary>
-        private sealed class UTF8Sink(Utf8JsonWriter Writer) : JSONSink
+        private sealed class UTF8Sink(Utf8JsonWriter Writer, OutputBudget budget) : JSONSink
         {
 
             public override void WriteNull       ()                  => Writer.WriteNullValue();
@@ -176,12 +251,20 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
             public override void WriteNumber     (BigInteger  Value)  => Writer.WriteRawValue(Value.ToString(CultureInfo.InvariantCulture),  true);
             public override void WriteNumber     (Decimal     Value)  => Writer.WriteRawValue(Value.ToString(CultureInfo.InvariantCulture),  true);
             public override void WriteNumber     (Double      Value)  => Writer.WriteRawValue(DoubleText(Value),                             true);
-            public override void WriteString     (String      Value)  => Writer.WriteStringValue(Value);
+            public override void WriteString(String Value)
+            {
+                budget.Check(Value.Length);
+                Writer.WriteStringValue(Value);
+            }
             public override void WriteObject     (JObject     Value)  => Writer.WriteRawValue(Value.ToString(Newtonsoft.Json.Formatting.None), true);
             public override void StartArray      ()                  => Writer.WriteStartArray();
             public override void EndArray        ()                  => Writer.WriteEndArray();
             public override void StartObject     ()                  => Writer.WriteStartObject();
-            public override void PropertyName    (String      Name)   => Writer.WritePropertyName(Name);
+            public override void PropertyName(String Name)
+            {
+                budget.Check(Name.Length);
+                Writer.WritePropertyName(Name);
+            }
             public override void EndObject       ()                  => Writer.WriteEndObject();
 
         }
@@ -200,9 +283,10 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
                                     CBORJSONOptions?  Options   = null)
         {
 
-            var sink = new JTokenSink();
+            var options = Options ?? CBORJSONOptions.Default;
+            var sink    = new JTokenSink(new OutputBudget(options.MaxOutputLength));
 
-            Walk(CBOR, sink, Options ?? CBORJSONOptions.Default, 0);
+            Walk(CBOR, sink, options, 0);
 
             return sink.Result;
 
@@ -329,15 +413,16 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
 
             var options = Options ?? CBORJSONOptions.Default;
 
+            var budget = new OutputBudget(options.MaxOutputLength);
             using var jsonWriter = new Utf8JsonWriter(
-                                       Output,
+                                       new BudgetWriter(Output, budget),
                                        new JsonWriterOptions {
                                            Indented  = options.Indent,
                                            Encoder   = CBORJSONTextEncoder.Instance
                                        }
                                    );
 
-            Walk(CBOR, new UTF8Sink(jsonWriter), options, 0);
+            Walk(CBOR, new UTF8Sink(jsonWriter, budget), options, 0);
 
             jsonWriter.Flush();
 

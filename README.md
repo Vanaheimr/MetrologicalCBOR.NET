@@ -188,6 +188,13 @@ if (reader.ReadStartMap() is int count)
 }
 ```
 
+## JSON output limits
+
+`CBORJSONOptions.MaxOutputLength` defaults to 67,108,864 UTF-16 code units.
+The text, UTF-8 and streaming APIs include escapes, punctuation and indentation.
+The JToken API counts member names and string values. Exceeding the limit
+throws `CBORJSONLimitException`. Discard any partial stream on failure.
+
 ## Build & Test
 
 ```bash

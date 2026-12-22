@@ -35,6 +35,41 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR.Tests
     public class CBORJSONTests
     {
 
+        [Test]
+        public void JSONOutputLimits()
+        {
+            Assert.That(CBORJSONOptions.Default.MaxOutputLength, Is.EqualTo(67_108_864));
+            var map = new CBORMap();
+            map.Add(CBORValue.FromText("é"), CBORValue.FromText("😀\n"));
+            var item = map.ToValue();
+
+            foreach (var indent in new[] { false, true })
+            {
+                var text = CBORJSON.ToJSONText(item, new CBORJSONOptions { Indent = indent });
+                var exact = new CBORJSONOptions { Indent = indent, MaxOutputLength = text.Length };
+                var less  = new CBORJSONOptions { Indent = indent, MaxOutputLength = text.Length - 1 };
+                Assert.That(CBORJSON.ToJSONText(item, exact), Is.EqualTo(text));
+                Assert.Throws<CBORJSONLimitException>(() => CBORJSON.ToJSONUTF8(item, less));
+            }
+
+            Assert.That(CBORJSON.ToJSON(item, new CBORJSONOptions { MaxOutputLength = 4 })["é"]!.ToString(), Is.EqualTo("😀\n"));
+            Assert.Throws<CBORJSONLimitException>(() => CBORJSON.ToJSON(item, new CBORJSONOptions { MaxOutputLength = 3 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => CBORJSON.ToJSONText(item, new CBORJSONOptions { MaxOutputLength = -1 }));
+        }
+
+        [Test]
+        public void JSONOutputLimitSpansBuffers()
+        {
+            var items = new CBORArray();
+            for (var i = 0; i < 5000; i++)
+                items.Add(CBORValue.FromText("é"));
+
+            var output = new System.Buffers.ArrayBufferWriter<Byte>();
+            var options = new CBORJSONOptions { MaxOutputLength = 10_000 };
+            Assert.Throws<CBORJSONLimitException>(() => CBORJSON.WriteJSONTo(output, items.ToValue(), options));
+            Assert.That(output.WrittenCount, Is.LessThanOrEqualTo(2 * options.MaxOutputLength));
+        }
+
         #region (private static) MeterReading()
 
         /// <summary>

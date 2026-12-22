@@ -58,4 +58,7 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
 
     }
 
+    /// <summary>The configured JSON output length was exceeded.</summary>
+    public sealed class CBORJSONLimitException() : CBORException("JSON output limit exceeded!");
+
 }
