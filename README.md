@@ -1,4 +1,4 @@
-# Vanaheimr Metrological CBOR (.NET)
+# Metrological CBOR for C# / .NET
 
 [![CI](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/ci.yml)
 [![Nightly](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/nightly.yml)
