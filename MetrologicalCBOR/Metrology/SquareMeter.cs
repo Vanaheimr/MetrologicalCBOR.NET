@@ -620,6 +620,7 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// </summary>
         /// <param name="Number">A numeric representation of a m².</param>
         /// <param name="SquareMeter">The parsed m².</param>
+        /// <param name="Exponent">An optional decimal exponent.</param>
         public static Boolean TryParseSM(Decimal    Number,
                                         out SquareMeter  SquareMeter,
                                         Int32?     Exponent   = null)
@@ -704,7 +705,8 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// Parse the given number as a km².
         /// </summary>
         /// <param name="Number">A numeric representation of a km².</param>
-        /// <param name="SquareMeter">The parsed km.</param>
+        /// <param name="SquareMeter">The parsed km².</param>
+        /// <param name="Exponent">An optional decimal exponent.</param>
         public static Boolean TryParseSKM(Decimal    Number,
                                          out SquareMeter  SquareMeter,
                                          Int32?     Exponent   = null)

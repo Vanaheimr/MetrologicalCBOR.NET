@@ -9,11 +9,40 @@
     <AssemblyName>org.GraphDefined.Vanaheimr.MetrologicalCBOR</AssemblyName>
     <RootNamespace>org.GraphDefined.Vanaheimr.MetrologicalCBOR</RootNamespace>
 
+    <!-- NuGet package metadata -->
+    <PackageId>org.GraphDefined.Vanaheimr.MetrologicalCBOR</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>GraphDefined GmbH;Achim Friedland</Authors>
+    <Company>GraphDefined GmbH</Company>
+    <Copyright>Copyright (c) 2010-2026 GraphDefined GmbH</Copyright>
+    <Description>RFC 8949 Deterministic CBOR, Metrological CBOR (CBOR Tag 44252), strongly-typed SI units, and lossless CBOR/JSON conversion for .NET.</Description>
+    <PackageTags>cbor;rfc8949;metrology;metrological-cbor;si-units;uncertainty;eichrecht;vanaheimr</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Vanaheimr/MetrologicalCBOR.NET</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Vanaheimr/MetrologicalCBOR.NET.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <!-- Deterministic builds & built-in .NET SDK SourceLink -->
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+
     <!-- For CBORJSONTextEncoder alone: the two members a JavaScriptEncoder
          has to override are abstract AND unsafe, so a subclass cannot be
          written without this. Nothing else uses pointers. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\NOTICE"    Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" />

@@ -620,6 +620,7 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// </summary>
         /// <param name="Number">A numeric representation of a m³.</param>
         /// <param name="QubicMeter">The parsed m³.</param>
+        /// <param name="Exponent">An optional decimal exponent.</param>
         public static Boolean TryParseQM(Decimal    Number,
                                         out QubicMeter  QubicMeter,
                                         Int32?     Exponent   = null)
@@ -704,7 +705,8 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// Parse the given number as a km³.
         /// </summary>
         /// <param name="Number">A numeric representation of a km³.</param>
-        /// <param name="QubicMeter">The parsed km.</param>
+        /// <param name="QubicMeter">The parsed km³.</param>
+        /// <param name="Exponent">An optional decimal exponent.</param>
         public static Boolean TryParseQKM(Decimal    Number,
                                          out QubicMeter  QubicMeter,
                                          Int32?     Exponent   = null)

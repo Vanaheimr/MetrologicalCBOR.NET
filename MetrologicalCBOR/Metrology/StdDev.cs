@@ -579,7 +579,7 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// <summary>
         /// Compares two standard deviations.
         /// </summary>
-        /// <param name="Object">A standard deviation to compare with.</param>
+        /// <param name="StdDev">A standard deviation to compare with.</param>
         public Int32 CompareTo(StdDev<T> StdDev)
         {
 

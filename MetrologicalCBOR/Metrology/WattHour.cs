@@ -37,7 +37,7 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// <summary>
         /// The sum of the given WattHour values.
         /// </summary>
-        /// <param name="WattHours">An enumeration of WattHour values.</param>
+        /// <param name="Source">An enumeration of WattHour values.</param>
         public static WattHour Sum(this IEnumerable<WattHour> Source)
         {
 
