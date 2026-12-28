@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p spec/test-vectors
           for f in values values-invalid documents json-to-cbor; do
-            curl -fsSL -o "spec/test-vectors/$f.json" \
+            curl -fsSL --retry 3 --retry-all-errors -o "spec/test-vectors/$f.json" \
               "https://raw.githubusercontent.com/OpenChargingTechnology/Whitepapers/master/MetrologicalCBOR/test-vectors/$f.json"
           done
 
