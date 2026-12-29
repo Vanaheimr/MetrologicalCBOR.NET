@@ -18,6 +18,7 @@
 #region Usings
 
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 using org.GraphDefined.Vanaheimr.MetrologicalCBOR;
 
@@ -465,6 +466,78 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR.Tests
             Assert.That(value,            Is.EqualTo(new MetrologicalValue(5.0m, UnitOfMeasure.Ampere, SIPrefix.Milli)));
             Assert.That(reader.PeekState(),  Is.EqualTo(CBORReaderState.Finished));
 
+        }
+
+        #endregion
+
+        #region Exact decimal input (tag §3.1 and text §2.2)
+
+        [TestCase("1e-28 A",                        "D9ACDC82C482381B0104")]
+        [TestCase("-1.00e-26 A",                    "D9ACDC82C482381B386304")]
+        [TestCase("79228162514264337593543950335 A", "D9ACDC82C24CFFFFFFFFFFFFFFFFFFFFFFFF04")]
+        [TestCase("1.20e2 A",                       "D9ACDC82187804")]
+        [TestCase("0e-28 A",                        "D9ACDC82C482381B0004")]
+        public void Exact_decimal_boundaries(String Text, String Hex)
+        {
+            Assert.That(MetrologicalValue.TryParse(Text, out var value, out var error), Is.True, error);
+            Assert.That(CBORHexOf(value), Is.EqualTo(Hex));
+        }
+
+        [TestCase("1e-29 A")]
+        [TestCase("9e-29 A")]
+        [TestCase("0e-29 A")]
+        [TestCase("1.0e-28 A")]
+        [TestCase("-1e-30 A")]
+        [TestCase("1.23456789012345678901234567895 A")]
+        [TestCase("79228162514264337593543950336 A")]
+        [TestCase("7922816251426433759354395033.6 A")]
+        [TestCase("1e2147483647 A")]
+        [TestCase("1e-2147483648 A")]
+        [TestCase("(5 ±1e-29) A")]
+        [TestCase("(5 ±1) A, k=1.00000000000000000000000000001")]
+        [TestCase(", k=1")]
+        public void Unrepresentable_text_is_never_rounded(String Text)
+        {
+            Assert.That(MetrologicalValue.TryParse(Text, out _, out var error), Is.False);
+            Assert.That(error, Is.Not.Null.And.Not.Empty);
+        }
+
+        [TestCase("D9ACDC82C482381C0004")]
+        [TestCase("D9ACDC82C482381C0A04")]
+        public void Wire_scale_must_also_fit(String Hex)
+        {
+            Assert.That(MetrologicalValue.TryParse(Convert.FromHexString(Hex), out _, out var error), Is.False);
+            Assert.That(error, Is.Not.Null.And.Not.Empty);
+        }
+
+        [TestCase("de-DE")]
+        [TestCase("en-US")]
+        public void Object_numbers_are_exact_and_culture_independent(String Culture)
+        {
+            var original = System.Globalization.CultureInfo.CurrentCulture;
+            try
+            {
+                System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(Culture);
+                foreach (var field in new[] { "value", "uncertainty", "coverageFactor" })
+                {
+                    var json = new JObject { ["value"] = "5", ["unit"] = "A", ["uncertainty"] = "1" };
+                    json[field] = "1.25";
+                    Assert.That(MetrologicalValue.TryParse(json, out var value, out var error), Is.True, error);
+                    Assert.That(value.ToJSON()[field]!.Value<Decimal>(), Is.EqualTo(1.25m));
+                    foreach (var invalid in new JToken[] { "1,25", "1,2,5", "1,000", "1.25-", ".25",
+                                                          "1e-29", "1.23456789012345678901234567895",
+                                                          1e-29, true, JValue.CreateNull() })
+                    {
+                        json[field] = invalid;
+                        Assert.That(MetrologicalValue.TryParse(json, out _, out error), Is.False, $"{field} = {invalid}");
+                        Assert.That(error, Is.Not.Null.And.Not.Empty);
+                    }
+                }
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = original;
+            }
         }
 
         #endregion

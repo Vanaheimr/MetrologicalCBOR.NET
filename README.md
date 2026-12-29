@@ -9,6 +9,16 @@ C# / .NET implementation of **RFC 8949 Deterministic CBOR**, **Metrological CBOR
 
 Extracted from [Vanaheimr Styx](https://github.com/Vanaheimr/Styx) as a standalone library in the `org.GraphDefined.Vanaheimr.MetrologicalCBOR` namespace, continuously cross-verified against the TypeScript ([MetrologicalCBOR.TS](https://github.com/Vanaheimr/MetrologicalCBOR.TS)), Python ([MetrologicalCBOR.PY](https://github.com/Vanaheimr/MetrologicalCBOR.PY)), and Rust ([MetrologicalCBOR.RS](https://github.com/Vanaheimr/MetrologicalCBOR.RS)) implementations via [MCBORConformanceTests](https://github.com/Vanaheimr/MCBORConformanceTests).
 
+## Exact measurement input
+
+The value, uncertainty magnitude and coverage factor must fit a 96-bit
+decimal coefficient at the stated scale (0 to 28). Even trailing zeros
+count. For example, `1e-28 A` fits and `1e-29 A` fails. Automatic JSON
+recognition keeps an unrepresentable reading as its original string.
+For JObject input, use a decimal point and omit grouping separators.
+Prefer strings or Decimal tokens when the original scale matters. A
+binary floating-point token has already lost its input spelling.
+
 ## Features
 
 - **RFC 8949 Deterministic CBOR**: `CBORReader`, `CBORWriter`, immutable `CBORValue` document model, diagnostic notation (`ToDiagnosticString()`), strict duplicate-key & resource-limit validation.

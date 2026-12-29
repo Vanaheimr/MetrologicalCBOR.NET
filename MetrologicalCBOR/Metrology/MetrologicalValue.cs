@@ -471,6 +471,12 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
             Decimal?  uncertaintyValue  = null;
             var       index             = 0;
 
+            if (text.Length == 0)
+            {
+                ErrorResponse = "Missing the measurement before the uncertainty statements!";
+                return false;
+            }
+
             if (text[0] == '(')
             {
 
@@ -1401,8 +1407,14 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
                 Node.UntaggedValue.Kind  == CBORValueKind.Array &&
                 Node.UntaggedValue.Count == 2            &&
                 Node.UntaggedValue.ItemAt(0).TryGetInt64(out var decimalExponent) &&
-                decimalExponent >= 0)
+                (decimalExponent >= 0 || decimalExponent < -28))
             {
+                if (decimalExponent < -28)
+                {
+                    ErrorResponse = $"The {What} has more than 28 decimal places and would lose its scale!";
+                    return false;
+                }
+
                 ErrorResponse = $"The {What} of a metrological value must not be a decimal fraction with a non-negative exponent: an integral reading is written as an integer!";
                 return false;
             }
@@ -1440,32 +1452,86 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
             if (Token is null)
                 return false;
 
-            if (Token.Type == JTokenType.String)
-            {
+            // A floating-point JValue has already lost its original spelling.
+            // Check its round-trip representation before converting to Decimal.
+            var text = Token switch {
+                JValue { Value: String str }                    => str,
+                JValue { Value: Double d }                      => d.ToString("R", CultureInfo.InvariantCulture),
+                JValue { Value: Single f }                      => f.ToString("R", CultureInfo.InvariantCulture),
+                JValue { Value: Decimal m }                     => m.ToString(CultureInfo.InvariantCulture),
+                JValue { Type: JTokenType.Integer } integer     => integer.ToString(CultureInfo.InvariantCulture),
+                _                                               => null
+            };
 
-                if (Decimal.TryParse(Token.Value<String>(),
-                                     NumberStyles.Number,
-                                     CultureInfo.InvariantCulture,
-                                     out Number))
+            if (text is not null && TryParseExactDecimal(text, out Number))
+                return true;
+
+            ErrorResponse = $"Invalid or unrepresentable JSON {What}!";
+            return false;
+
+        }
+
+        #endregion
+
+        #region (private static) TryParseExactDecimal(Text, out Number)
+
+        // The text grammar (§2.2) treats even trailing fractional zeros as data.
+        // Decimal.TryParse can silently round. Bound the coefficient while reading
+        // it, and never allocate a power of ten proportional to the input exponent.
+        private static Boolean TryParseExactDecimal(String Text, out Decimal Number)
+        {
+
+            Number = 0;
+            if (!IsGrammarNumber(Text))
+                return false;
+
+            var negative    = Text[0] == '-';
+            var start       = negative || Text[0] == '+' ? 1 : 0;
+            var end         = Text.AsSpan().IndexOfAny('e', 'E');
+            var exponent    = 0;
+
+            if (end < 0)
+                end = Text.Length;
+            else if (!Int32.TryParse(Text.AsSpan(end + 1), NumberStyles.AllowLeadingSign,
+                                     CultureInfo.InvariantCulture, out exponent))
+                return false;
+
+            var limit       = (UInt128) 1 << 96;
+            var coefficient = (UInt128) 0;
+            var scale       = -(Int64) exponent;
+            for (var i = start; i < end; i++)
+            {
+                if (Text[i] == '.')
                 {
-                    return true;
+                    scale += end - i - 1;
+                    continue;
                 }
 
-                ErrorResponse = $"Invalid {What} '{Token}'!";
-                return false;
-
+                coefficient = coefficient * 10 + (UInt32) (Text[i] - '0');
+                if (coefficient >= limit)
+                    return false;
             }
 
-            try
-            {
-                Number = Token.AsDecimal();
-                return true;
-            }
-            catch (Exception)
-            {
-                ErrorResponse = $"Invalid {What} '{Token}'!";
+            if (scale > 28)
                 return false;
+
+            if (coefficient == 0 && scale < 0)
+                scale = 0;
+
+            while (scale < 0)
+            {
+                coefficient *= 10;
+                if (coefficient >= limit)
+                    return false;
+                scale++;
             }
+
+            Number = new Decimal(unchecked((Int32)  coefficient),
+                                 unchecked((Int32) (coefficient >> 32)),
+                                 unchecked((Int32) (coefficient >> 64)),
+                                 negative,
+                                 (Byte) scale);
+            return true;
 
         }
 
@@ -1481,16 +1547,7 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
 
             var trimmed = Text.Trim();
 
-            // The decimal scale is data: Decimal.TryParse keeps the trailing
-            // zero of "1.10", and 5.0 mA must not come back as 5 mA. The
-            // grammar gate in front of it requires digits on both sides of the
-            // decimal point, which Decimal.TryParse alone would not: '5.' and
-            // '.5' are not numbers of this format.
-            if (IsGrammarNumber(trimmed) &&
-                Decimal.TryParse(trimmed,
-                                 NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent,
-                                 CultureInfo.InvariantCulture,
-                                 out Number))
+            if (TryParseExactDecimal(trimmed, out Number))
             {
                 ErrorResponse = null;
                 return true;
@@ -1689,8 +1746,7 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
                             return false;
                         }
 
-                        if (!IsGrammarNumber(value) ||
-                            !Decimal.TryParse(value, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var k) ||
+                        if (!TryParseExactDecimal(value, out var k) ||
                             k <= 0)
                         {
                             ErrorResponse = $"'{value}' is not a valid coverage factor!";
