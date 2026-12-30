@@ -145,6 +145,51 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR.Tests
 
         #endregion
 
+        #region Private_registration_respects_the_reserved_range()
+
+        // Tag 44252 §4 reserves zero on the wire and IDs 1..32767 for the specification.
+        [TestCase((UInt16) 0,     "D9ACDC820500")]
+        [TestCase((UInt16) 40,    "D9ACDC82051828")]
+        [TestCase((UInt16) 32767, "D9ACDC8205197FFF")]
+        public void Private_registration_rejects_reserved_ids(UInt16 Numeric, String Hex)
+        {
+
+            var name    = $"Reserved{Numeric}";
+            var symbol  = $"reserved{Numeric}";
+            var alias   = $"alias{Numeric}";
+            var bytes   = Convert.FromHexString(Hex);
+
+            Assert.That(MetrologicalValue.TryParse(bytes, out _, out _),                      Is.False);
+            Assert.That(UnitOfMeasure.TryRegister(name, symbol, Numeric, out var unit, alias), Is.False);
+            Assert.That(unit, Is.Null);
+            Assert.Throws<ArgumentOutOfRangeException>(() => UnitOfMeasure.Register(name, symbol, Numeric, alias));
+
+            Assert.That(UnitOfMeasure.TryParse(Numeric, out _),         Is.False);
+            Assert.That(UnitOfMeasure.TryParse(name,    out _),         Is.False);
+            Assert.That(UnitOfMeasure.TryParse(symbol,  out _),         Is.False);
+            Assert.That(UnitOfMeasure.TryParse(alias,   out _),         Is.False);
+            Assert.That(MetrologicalValue.TryParse(bytes, out _, out _), Is.False);
+
+        }
+
+        [TestCase((UInt16) 32768, "pulse", "D9ACDC8205198000")]
+        [TestCase((UInt16) 65535, "tick",  "D9ACDC820519FFFF")]
+        public void Private_registration_accepts_endpoints(UInt16 Numeric, String Symbol, String Hex)
+        {
+
+            var bytes = Convert.FromHexString(Hex);
+            Assert.That(MetrologicalValue.TryParse(bytes, out _, out _), Is.False);
+
+            var unit = UnitOfMeasure.Register(Symbol, Symbol, Numeric);
+            Assert.That(unit.Numeric, Is.EqualTo(Numeric));
+            Assert.That(MetrologicalValue.TryParse(bytes, out var reading, out _), Is.True);
+            Assert.That(reading.ToString(),    Is.EqualTo($"5 {Symbol}"));
+            Assert.That(reading.ToByteArray(), Is.EqualTo(bytes));
+
+        }
+
+        #endregion
+
         #region Register_rejects_conflicts_and_supports_private_units()
 
         [Test]

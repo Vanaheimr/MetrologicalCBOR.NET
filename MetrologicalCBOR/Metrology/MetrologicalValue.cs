@@ -1079,7 +1079,7 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
 
                 var numericUnit = Node.AsUInt64();
 
-                if (numericUnit > UInt16.MaxValue ||
+                if (numericUnit is 0 or > UInt16.MaxValue ||
                     !UnitOfMeasure.TryParse((UInt16) numericUnit, out Unit))
                 {
                     ErrorResponse = $"Unknown unit of measure '{numericUnit}'!";

@@ -41,6 +41,8 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
 
         #region Data
 
+        private const UInt16 FirstPrivateId = 32768;
+
         private static readonly ConcurrentDictionary<UInt16, UnitOfMeasure>  byNumeric   = [];
         private static readonly ConcurrentDictionary<String, UnitOfMeasure>  bySymbol    = new (StringComparer.Ordinal);
         private static readonly ConcurrentDictionary<String, UnitOfMeasure>  byName      = new (StringComparer.OrdinalIgnoreCase);
@@ -96,21 +98,34 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         #region (static) Register   (Name, Symbol, Numeric, params Aliases)
 
         /// <summary>
-        /// Register a new unit of measure in a thread-safe way.
+        /// Register a private unit of measure in a thread-safe way.
         /// Conflicting numeric identifications, symbols, aliases
         /// or names throw an ArgumentException.
         /// </summary>
         /// <param name="Name">The name of the unit of measure, e.g. "Ampere".</param>
         /// <param name="Symbol">The symbol of the unit of measure, e.g. "A".</param>
-        /// <param name="Numeric">The stable numeric identification of the unit of measure.</param>
+        /// <param name="Numeric">A private identification in the range 32768..65535 (tag 44252, section 4).</param>
         /// <param name="Aliases">Optional aliases of the unit of measure.</param>
+        /// <exception cref="ArgumentOutOfRangeException">The identification is reserved.</exception>
         public static UnitOfMeasure Register(String           Name,
                                              String           Symbol,
                                              UInt16           Numeric,
                                              params String[]  Aliases)
         {
 
-            if (TryRegister(Name, Symbol, Numeric, out var unitOfMeasure, Aliases))
+            ArgumentOutOfRangeException.ThrowIfLessThan(Numeric, FirstPrivateId);
+            return Define(Name, Symbol, Numeric, Aliases);
+
+        }
+
+        // Only the built-in definitions below can use specification-managed IDs.
+        private static UnitOfMeasure Define(String           Name,
+                                            String           Symbol,
+                                            UInt16           Numeric,
+                                            params String[]  Aliases)
+        {
+
+            if (TryDefine(Name, Symbol, Numeric, out var unitOfMeasure, Aliases))
                 return unitOfMeasure;
 
             throw new ArgumentException($"The unit of measure '{Name}' ('{Symbol}', {Numeric}) conflicts with an already registered unit of measure!");
@@ -122,11 +137,12 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         #region (static) TryRegister(Name, Symbol, Numeric, out UnitOfMeasure, params Aliases)
 
         /// <summary>
-        /// Try to register a new unit of measure in a thread-safe way.
+        /// Try to register a private unit of measure in a thread-safe way.
+        /// Reserved identifications are refused without changing the registry.
         /// </summary>
         /// <param name="Name">The name of the unit of measure, e.g. "Ampere".</param>
         /// <param name="Symbol">The symbol of the unit of measure, e.g. "A".</param>
-        /// <param name="Numeric">The stable numeric identification of the unit of measure.</param>
+        /// <param name="Numeric">A private identification in the range 32768..65535 (tag 44252, section 4).</param>
         /// <param name="UnitOfMeasure">The registered unit of measure.</param>
         /// <param name="Aliases">Optional aliases of the unit of measure.</param>
         public static Boolean TryRegister(String                                    Name,
@@ -134,6 +150,19 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
                                           UInt16                                    Numeric,
                                           [NotNullWhen(true)] out UnitOfMeasure?    UnitOfMeasure,
                                           params String[]                           Aliases)
+        {
+
+            UnitOfMeasure = null;
+            return Numeric >= FirstPrivateId &&
+                   TryDefine(Name, Symbol, Numeric, out UnitOfMeasure, Aliases);
+
+        }
+
+        private static Boolean TryDefine(String                                   Name,
+                                         String                                   Symbol,
+                                         UInt16                                   Numeric,
+                                         [NotNullWhen(true)] out UnitOfMeasure?   UnitOfMeasure,
+                                         String[]                                 Aliases)
         {
 
             UnitOfMeasure = null;
@@ -207,7 +236,7 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// of unit multiplication - and because its symbol is "1".
         /// SenML spells it "/".
         /// </summary>
-        public static readonly UnitOfMeasure  One                     = Register("One",                    "1",      1, "one", "/");
+        public static readonly UnitOfMeasure  One                     = Define("One",                    "1",      1, "one", "/");
 
         // NOTE: The single-byte identifications 1..23 are allocated by how often a
         // unit actually occurs in e-mobility traffic, NOT taxonomically - CBOR
@@ -222,37 +251,37 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// It sits outside the base unit block because identification 1 was
         /// given to the dimensionless one; see the specification.
         /// </summary>
-        public static readonly UnitOfMeasure  Second                  = Register("Second",                 "s",      8);
+        public static readonly UnitOfMeasure  Second                  = Define("Second",                 "s",      8);
 
         /// <summary>
         /// The meter (m, 15), the SI base unit of length.
         /// </summary>
-        public static readonly UnitOfMeasure  Meter                   = Register("Meter",                  "m",      15, "Metre");
+        public static readonly UnitOfMeasure  Meter                   = Define("Meter",                  "m",      15, "Metre");
 
         /// <summary>
         /// The gram (g, 16), the prefixable base unit of mass: A kilogram is (Gram, Kilo).
         /// </summary>
-        public static readonly UnitOfMeasure  Gram                    = Register("Gram",                   "g",      16);
+        public static readonly UnitOfMeasure  Gram                    = Define("Gram",                   "g",      16);
 
         /// <summary>
         /// The ampere (A, 4), the SI base unit of electric current.
         /// </summary>
-        public static readonly UnitOfMeasure  Ampere                  = Register("Ampere",                 "A",      4);
+        public static readonly UnitOfMeasure  Ampere                  = Define("Ampere",                 "A",      4);
 
         /// <summary>
         /// The kelvin (K, 17), the SI base unit of thermodynamic temperature.
         /// </summary>
-        public static readonly UnitOfMeasure  Kelvin                  = Register("Kelvin",                 "K",      17);
+        public static readonly UnitOfMeasure  Kelvin                  = Define("Kelvin",                 "K",      17);
 
         /// <summary>
         /// The mole (mol, 24), the SI base unit of the amount of substance.
         /// </summary>
-        public static readonly UnitOfMeasure  Mole                    = Register("Mole",                   "mol",    24);
+        public static readonly UnitOfMeasure  Mole                    = Define("Mole",                   "mol",    24);
 
         /// <summary>
         /// The candela (cd, 25), the SI base unit of luminous intensity.
         /// </summary>
-        public static readonly UnitOfMeasure  Candela                 = Register("Candela",                "cd",     25);
+        public static readonly UnitOfMeasure  Candela                 = Define("Candela",                "cd",     25);
 
 
         // Remaining SI base and named derived units (24..39); 40..59 reserved
@@ -260,42 +289,42 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// <summary>
         /// The hertz (Hz, 9), frequency.
         /// </summary>
-        public static readonly UnitOfMeasure  Hertz                   = Register("Hertz",                  "Hz",     9);
+        public static readonly UnitOfMeasure  Hertz                   = Define("Hertz",                  "Hz",     9);
 
         /// <summary>
         /// The newton (N, 26), force.
         /// </summary>
-        public static readonly UnitOfMeasure  Newton                  = Register("Newton",                 "N",      26);
+        public static readonly UnitOfMeasure  Newton                  = Define("Newton",                 "N",      26);
 
         /// <summary>
         /// The pascal (Pa, 21), pressure.
         /// </summary>
-        public static readonly UnitOfMeasure  Pascal                  = Register("Pascal",                 "Pa",    21);
+        public static readonly UnitOfMeasure  Pascal                  = Define("Pascal",                 "Pa",    21);
 
         /// <summary>
         /// The joule (J, 20), energy.
         /// </summary>
-        public static readonly UnitOfMeasure  Joule                   = Register("Joule",                  "J",     20);
+        public static readonly UnitOfMeasure  Joule                   = Define("Joule",                  "J",     20);
 
         /// <summary>
         /// The watt (W, 3), power.
         /// </summary>
-        public static readonly UnitOfMeasure  Watt                    = Register("Watt",                   "W",      3);
+        public static readonly UnitOfMeasure  Watt                    = Define("Watt",                   "W",      3);
 
         /// <summary>
         /// The coulomb (C, 27), electric charge.
         /// </summary>
-        public static readonly UnitOfMeasure  Coulomb                 = Register("Coulomb",                "C",     27);
+        public static readonly UnitOfMeasure  Coulomb                 = Define("Coulomb",                "C",     27);
 
         /// <summary>
         /// The volt (V, 5), electric potential.
         /// </summary>
-        public static readonly UnitOfMeasure  Volt                    = Register("Volt",                   "V",      5);
+        public static readonly UnitOfMeasure  Volt                    = Define("Volt",                   "V",      5);
 
         /// <summary>
         /// The farad (F, 28), capacitance.
         /// </summary>
-        public static readonly UnitOfMeasure  Farad                   = Register("Farad",                  "F",     28);
+        public static readonly UnitOfMeasure  Farad                   = Define("Farad",                  "F",     28);
 
         /// <summary>
         /// The ohm (Ω, 14), electric resistance.
@@ -303,72 +332,72 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// the visually identical, Unicode-deprecated ohm sign (U+2126), which
         /// older sources - including the Ohm struct of this namespace - still use.
         /// </summary>
-        public static readonly UnitOfMeasure  Ohm                     = Register("Ohm",                    "Ω",     14, "Ohm", "\u2126");   // the Unicode-deprecated OHM SIGN, kept parseable on purpose
+        public static readonly UnitOfMeasure  Ohm                     = Define("Ohm",                    "Ω",     14, "Ohm", "\u2126");   // the Unicode-deprecated OHM SIGN, kept parseable on purpose
 
         /// <summary>
         /// The siemens (S, 23), electric conductance.
         /// </summary>
-        public static readonly UnitOfMeasure  Siemens                 = Register("Siemens",                "S",     23);
+        public static readonly UnitOfMeasure  Siemens                 = Define("Siemens",                "S",     23);
 
         /// <summary>
         /// The weber (Wb, 29), magnetic flux.
         /// </summary>
-        public static readonly UnitOfMeasure  Weber                   = Register("Weber",                  "Wb",    29);
+        public static readonly UnitOfMeasure  Weber                   = Define("Weber",                  "Wb",    29);
 
         /// <summary>
         /// The tesla (T, 30), magnetic flux density.
         /// </summary>
-        public static readonly UnitOfMeasure  Tesla                   = Register("Tesla",                  "T",     30);
+        public static readonly UnitOfMeasure  Tesla                   = Define("Tesla",                  "T",     30);
 
         /// <summary>
         /// The henry (H, 31), inductance.
         /// </summary>
-        public static readonly UnitOfMeasure  Henry                   = Register("Henry",                  "H",     31);
+        public static readonly UnitOfMeasure  Henry                   = Define("Henry",                  "H",     31);
 
         /// <summary>
         /// The degree Celsius (°C, 7), temperature. SenML alias: "Cel".
         /// </summary>
-        public static readonly UnitOfMeasure  Celsius                 = Register("Celsius",                "°C",     7, "Cel");
+        public static readonly UnitOfMeasure  Celsius                 = Define("Celsius",                "°C",     7, "Cel");
 
         /// <summary>
         /// The lumen (lm, 32), luminous flux.
         /// </summary>
-        public static readonly UnitOfMeasure  Lumen                   = Register("Lumen",                  "lm",    32);
+        public static readonly UnitOfMeasure  Lumen                   = Define("Lumen",                  "lm",    32);
 
         /// <summary>
         /// The lux (lx, 33), illuminance.
         /// </summary>
-        public static readonly UnitOfMeasure  Lux                     = Register("Lux",                    "lx",    33);
+        public static readonly UnitOfMeasure  Lux                     = Define("Lux",                    "lx",    33);
 
         /// <summary>
         /// The becquerel (Bq, 34), radioactivity.
         /// </summary>
-        public static readonly UnitOfMeasure  Becquerel               = Register("Becquerel",              "Bq",    34);
+        public static readonly UnitOfMeasure  Becquerel               = Define("Becquerel",              "Bq",    34);
 
         /// <summary>
         /// The gray (Gy, 35), absorbed dose.
         /// </summary>
-        public static readonly UnitOfMeasure  Gray                    = Register("Gray",                   "Gy",    35);
+        public static readonly UnitOfMeasure  Gray                    = Define("Gray",                   "Gy",    35);
 
         /// <summary>
         /// The sievert (Sv, 36), equivalent dose.
         /// </summary>
-        public static readonly UnitOfMeasure  Sievert                 = Register("Sievert",                "Sv",    36);
+        public static readonly UnitOfMeasure  Sievert                 = Define("Sievert",                "Sv",    36);
 
         /// <summary>
         /// The katal (kat, 37), catalytic activity.
         /// </summary>
-        public static readonly UnitOfMeasure  Katal                   = Register("Katal",                  "kat",   37);
+        public static readonly UnitOfMeasure  Katal                   = Define("Katal",                  "kat",   37);
 
         /// <summary>
         /// The radian (rad, 38), plane angle.
         /// </summary>
-        public static readonly UnitOfMeasure  Radian                  = Register("Radian",                 "rad",   38);
+        public static readonly UnitOfMeasure  Radian                  = Define("Radian",                 "rad",   38);
 
         /// <summary>
         /// The steradian (sr, 39), solid angle.
         /// </summary>
-        public static readonly UnitOfMeasure  Steradian               = Register("Steradian",              "sr",    39);
+        public static readonly UnitOfMeasure  Steradian               = Define("Steradian",              "sr",    39);
 
 
         // Remaining accepted non-SI units (60..65); 66..99 reserved
@@ -376,74 +405,74 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// <summary>
         /// The minute (min, 19), time.
         /// </summary>
-        public static readonly UnitOfMeasure  Minute                  = Register("Minute",                 "min",   19);
+        public static readonly UnitOfMeasure  Minute                  = Define("Minute",                 "min",   19);
 
         /// <summary>
         /// The hour (h, 18), time.
         /// </summary>
-        public static readonly UnitOfMeasure  Hour                    = Register("Hour",                   "h",     18);
+        public static readonly UnitOfMeasure  Hour                    = Define("Hour",                   "h",     18);
 
         /// <summary>
         /// The day (d, 60), time.
         /// </summary>
-        public static readonly UnitOfMeasure  Day                     = Register("Day",                    "d",     60);
+        public static readonly UnitOfMeasure  Day                     = Define("Day",                    "d",     60);
 
         /// <summary>
         /// The degree (°, 61), plane angle.
         /// </summary>
-        public static readonly UnitOfMeasure  Degree                  = Register("Degree",                 "°",     61, "deg");
+        public static readonly UnitOfMeasure  Degree                  = Define("Degree",                 "°",     61, "deg");
 
         /// <summary>
         /// The litre (l, 62), volume.
         /// </summary>
-        public static readonly UnitOfMeasure  Litre                   = Register("Litre",                  "l",     62, "L", "Liter");
+        public static readonly UnitOfMeasure  Litre                   = Define("Litre",                  "l",     62, "L", "Liter");
 
         /// <summary>
         /// The tonne (t, 63), mass.
         /// </summary>
-        public static readonly UnitOfMeasure  Tonne                   = Register("Tonne",                  "t",     63);
+        public static readonly UnitOfMeasure  Tonne                   = Define("Tonne",                  "t",     63);
 
         /// <summary>
         /// The percent (%, 6), dimensionless ratio.
         /// </summary>
-        public static readonly UnitOfMeasure  Percent                 = Register("Percent",                "%",      6);
+        public static readonly UnitOfMeasure  Percent                 = Define("Percent",                "%",      6);
 
         /// <summary>
         /// The permille (‰, 64), dimensionless ratio.
         /// </summary>
-        public static readonly UnitOfMeasure  Permille                = Register("Permille",               "‰",     64);
+        public static readonly UnitOfMeasure  Permille                = Define("Permille",               "‰",     64);
 
         /// <summary>
         /// Parts per million (ppm, 65), dimensionless ratio.
         /// </summary>
-        public static readonly UnitOfMeasure  PartsPerMillion         = Register("PartsPerMillion",        "ppm",   65);
+        public static readonly UnitOfMeasure  PartsPerMillion         = Define("PartsPerMillion",        "ppm",   65);
 
         // Further electrotechnical and energy units: 100..119 reserved
 
         /// <summary>
         /// The watt-hour (Wh, 2), energy.
         /// </summary>
-        public static readonly UnitOfMeasure  WattHour                = Register("WattHour",               "Wh",     2);
+        public static readonly UnitOfMeasure  WattHour                = Define("WattHour",               "Wh",     2);
 
         /// <summary>
         /// The volt-ampere (VA, 11), apparent power.
         /// </summary>
-        public static readonly UnitOfMeasure  VoltAmpere              = Register("VoltAmpere",             "VA",    11);
+        public static readonly UnitOfMeasure  VoltAmpere              = Define("VoltAmpere",             "VA",    11);
 
         /// <summary>
         /// The volt-ampere reactive (var, 10), reactive power.
         /// </summary>
-        public static readonly UnitOfMeasure  VoltAmpereReactive      = Register("VoltAmpereReactive",     "var",   10);
+        public static readonly UnitOfMeasure  VoltAmpereReactive      = Define("VoltAmpereReactive",     "var",   10);
 
         /// <summary>
         /// The volt-ampere-reactive hour (varh, 13), reactive energy.
         /// </summary>
-        public static readonly UnitOfMeasure  VoltAmpereReactiveHour  = Register("VoltAmpereReactiveHour", "varh",  13);
+        public static readonly UnitOfMeasure  VoltAmpereReactiveHour  = Define("VoltAmpereReactiveHour", "varh",  13);
 
         /// <summary>
         /// The ampere-hour (Ah, 12), electric charge.
         /// </summary>
-        public static readonly UnitOfMeasure  AmpereHour              = Register("AmpereHour",             "Ah",    12);
+        public static readonly UnitOfMeasure  AmpereHour              = Define("AmpereHour",             "Ah",    12);
 
 
         // Data units (120..122); 123..139 reserved
@@ -451,22 +480,22 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// <summary>
         /// The bit (bit, 120), information.
         /// </summary>
-        public static readonly UnitOfMeasure  Bit                     = Register("Bit",                    "bit",   120);
+        public static readonly UnitOfMeasure  Bit                     = Define("Bit",                    "bit",   120);
 
         /// <summary>
         /// The byte (B, 121), information.
         /// </summary>
-        public static readonly UnitOfMeasure  Byte                    = Register("Byte",                   "B",     121);
+        public static readonly UnitOfMeasure  Byte                    = Define("Byte",                   "B",     121);
 
         /// <summary>
         /// Bit per second (bit/s, 22), data rate.
         /// </summary>
-        public static readonly UnitOfMeasure  BitPerSecond            = Register("BitPerSecond",           "bit/s", 22, "bps");
+        public static readonly UnitOfMeasure  BitPerSecond            = Define("BitPerSecond",           "bit/s", 22, "bps");
 
         /// <summary>
         /// Byte per second (B/s, 122), data rate.
         /// </summary>
-        public static readonly UnitOfMeasure  BytePerSecond           = Register("BytePerSecond",          "B/s",   122);
+        public static readonly UnitOfMeasure  BytePerSecond           = Define("BytePerSecond",          "B/s",   122);
 
 
         // Geometric units (140..141)
@@ -474,12 +503,12 @@ namespace org.GraphDefined.Vanaheimr.MetrologicalCBOR
         /// <summary>
         /// The square meter (m², 140), area.
         /// </summary>
-        public static readonly UnitOfMeasure  SquareMeter             = Register("SquareMeter",            "m²",    140, "m2");
+        public static readonly UnitOfMeasure  SquareMeter             = Define("SquareMeter",            "m²",    140, "m2");
 
         /// <summary>
         /// The cubic meter (m³, 141), volume.
         /// </summary>
-        public static readonly UnitOfMeasure  CubicMeter              = Register("CubicMeter",             "m³",    141, "m3");
+        public static readonly UnitOfMeasure  CubicMeter              = Define("CubicMeter",             "m³",    141, "m3");
 
 
         /// <summary>
