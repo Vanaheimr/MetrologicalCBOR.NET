@@ -2,8 +2,7 @@
 
 [![CI](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/ci.yml)
 [![Nightly](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/nightly.yml)
-[![.NET](https://img.shields.io/badge/.NET-11.0-512BD4.svg)](https://dotnet.microsoft.com/)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Conformance CI](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/ci.yml)
 
 C# / .NET implementation of **RFC 8949 Deterministic CBOR**, **Metrological CBOR (CBOR Tag 44252 / `0xACDC`)**, the **Metrological Text Format**, and lossless **CBOR ↔ JSON** document conversion.
 
