@@ -1,8 +1,8 @@
 # Metrological CBOR for C# / .NET
 
-[![CI](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/ci.yml)
-[![Nightly](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/nightly.yml)
-[![Conformance CI](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/ci.yml)
+[![CI](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/ci.yml/badge.svg?branch=master&event=push)](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/ci.yml?query=branch%3Amaster+event%3Apush)
+[![Nightly](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/nightly.yml/badge.svg?branch=master)](https://github.com/Vanaheimr/MetrologicalCBOR.NET/actions/workflows/nightly.yml?query=branch%3Amaster)
+[![Conformance CI](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/ci.yml/badge.svg?branch=master&event=push)](https://github.com/Vanaheimr/MCBORConformanceTests/actions/workflows/ci.yml?query=branch%3Amaster+event%3Apush)
 
 C# / .NET implementation of **RFC 8949 Deterministic CBOR**, **Metrological CBOR (CBOR Tag 44252 / `0xACDC`)**, the **Metrological Text Format**, and lossless **CBOR ↔ JSON** document conversion.
 
