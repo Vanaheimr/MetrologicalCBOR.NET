@@ -14,7 +14,7 @@
     <Version>0.1.0</Version>
     <Authors>GraphDefined GmbH;Achim Friedland</Authors>
     <Company>GraphDefined GmbH</Company>
-    <Copyright>Copyright (c) 2010-2026 GraphDefined GmbH</Copyright>
+    <Copyright>Copyright (c) 2010-2027 GraphDefined GmbH</Copyright>
     <Description>RFC 8949 Deterministic CBOR, Metrological CBOR (CBOR Tag 44252), strongly-typed SI units, and lossless CBOR/JSON conversion for .NET.</Description>
     <PackageTags>cbor;rfc8949;metrology;metrological-cbor;si-units;uncertainty;eichrecht;vanaheimr</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
